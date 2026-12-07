@@ -91,6 +91,7 @@ async function verify(ctx){
   assert.match(await text(page,"dimensions"),/960 × 720 px/);
   for(const width of [320,390,768,1024,1440]){
    await page.setViewportSize({width,height:850});
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    await wait(page,()=>document.querySelector("#photo").width>0);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow at "+width);
    const ratioBox=await page.locator('input[name="ratio"][value="4:3"] + span').boundingBox();
@@ -101,6 +102,7 @@ async function verify(ctx){
   assert.match(await text(page,"dimensions"),/900 × 1200 px/);
   await select(page,"format","png");await select(page,"limit","600");
   assert.match(await text(page,"dimensions"),/450 × 600 px \/ PNG/);
+  await page.locator("#overlay").scrollIntoViewIfNeeded();
   const overlay=await page.locator("#overlay").boundingBox();
   await page.mouse.move(overlay.x+overlay.width/2,overlay.y+overlay.height/2);
   await page.mouse.down();await page.mouse.move(overlay.x+overlay.width*.7,overlay.y+overlay.height*.55,{steps:5});await page.mouse.up();
