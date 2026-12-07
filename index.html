@@ -18,7 +18,8 @@
 </header>
 <main>
  <nav class="steps" aria-label="操作の流れ"><span><b>1</b> 写真を追加</span><span><b>2</b> 切り抜きを調整</span><span><b>3</b> 保存</span></nav>
- <div class="workspace" id="workspace">
+ <div class="status-wrap"><progress id="progress" max="100" value="0" hidden aria-label="処理の進捗"></progress><p id="status" role="status" aria-live="polite">写真を追加して始めましょう。</p></div>
+ <div class="workspace" id="workspace" aria-busy="false">
   <section class="panel library" aria-labelledby="library-title">
    <div class="section-head"><h2 id="library-title">写真一覧 <span id="count" class="count">0</span></h2><button type="button" id="add" class="primary">＋ 追加</button></div>
    <input type="file" id="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
@@ -55,10 +56,9 @@
     <div class="choice-grid compact"><label><input type="radio" name="format" value="jpeg" checked><span>JPEG<small>写真向け</small></span></label><label><input type="radio" name="format" value="png"><span>PNG<small>透過を保持</small></span></label></div>
     <p class="field-label">最大サイズ（長辺）</p><div class="choice-grid compact three"><label><input type="radio" name="limit" value="0" checked><span>原寸</span></label><label><input type="radio" name="limit" value="1200"><span>1200px</span></label><label><input type="radio" name="limit" value="600"><span>600px</span></label></div>
    </fieldset>
-   <div class="save"><button id="download" class="primary" disabled>この1枚を保存</button><button id="zip" class="secondary" disabled>全件をZIPで保存</button><p class="help">自動検出結果は必ず目視確認してください。</p></div>
+   <div class="save"><button id="download" class="primary" disabled>この1枚を保存</button><button id="zip" class="secondary" disabled>全件をZIPで保存</button><a id="download-link" class="download-link" hidden>直前の出力をもう一度保存</a><p class="help">自動検出結果は必ず目視確認してください。</p></div>
   </section>
  </div>
- <div class="status-wrap"><progress id="progress" max="100" value="0" hidden aria-label="処理の進捗"></progress><p id="status" role="status" aria-live="polite">写真を追加して始めましょう。</p></div>
  <details class="guide"><summary>使い方・プライバシーについて</summary><p>写真を追加し、縦横比と範囲を調整して保存します。顔検出は人物の特定や照合を行わず、画像内の顔らしい位置だけを推定します。複数人・未検出の場合は手動調整してください。学校で扱う写真は校内規程に従ってください。画像や編集内容はブラウザのメモリ内で扱い、ページを閉じると消えます。アプリ・モデルの取得には初回アクセス時など通信が必要ですが、画像を送信する処理や外部CDNへの接続は実装していません。端末・ブラウザによって処理可能な枚数は異なります。保存先は端末のダウンロード設定に従います。</p></details>
 </main>
 <footer>「あったらいいのに」を、作ってる。 <small>© 2026 野村晃一 / まなびたね</small></footer>

@@ -1,7 +1,7 @@
 "use strict";
 (() => {
 const C=window.CropCore,$=id=>document.getElementById(id);
-const state={files:[],active:null,busy:false,modelReady:false,modelScript:null,zipScript:null,id:0,format:"jpeg",limit:0};
+const state={files:[],active:null,busy:false,modelReady:false,lastDownload:null,id:0,format:"jpeg",limit:0};
 const photo=$("photo"),overlay=$("overlay"),preview=$("preview"),stage=$("stage");
 const active=()=>state.files.find(f=>f.id===state.active);
 const label=(message)=>{$("status").textContent=message};
@@ -10,6 +10,7 @@ function defaultCrop(ratio="4:3"){return {ratio,x:.5,y:.5,size:.6}}
 function rect(f){return C.cropRect(f.img.naturalWidth,f.img.naturalHeight,f.crop)}
 function updateControls(){
  const f=active(),locked=state.busy,empty=!f;
+ $("workspace").setAttribute("aria-busy",String(locked));
  for(const id of ["add","add-empty"])$(id).disabled=locked;
  $("file").disabled=locked;
  for(const id of ["ratio-fields","detect-fields","manual-fields","output-fields"])$(id).disabled=locked||empty;
@@ -46,7 +47,7 @@ function free(f){URL.revokeObjectURL(f.url);f.img.src=""}
 function removeFile(id){
  if(state.busy)return;
  const i=state.files.findIndex(f=>f.id===id);if(i<0)return;
- free(state.files[i]);state.files.splice(i,1);
+ releaseDownload();free(state.files[i]);state.files.splice(i,1);
  if(state.active===id)state.active=state.files[Math.min(i,state.files.length-1)]?.id??null;
  syncInputs();list();render();label("写真を削除しました。");
  $("files").querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
@@ -112,7 +113,7 @@ $("apply").addEventListener("click",()=>{
 $("review").addEventListener("click",()=>{const f=active();if(f&&!state.busy){f.reviewed=!f.reviewed;list();label(f.reviewed?"この写真を確認済みにしました。":"確認済みを解除しました。")}});
 $("clear").addEventListener("click",()=>{
  if(state.busy||!state.files.length||!window.confirm("読み込んだ写真と編集内容をすべてクリアしますか？"))return;
- state.files.forEach(free);state.files=[];state.active=null;list();render();label("写真と編集内容をクリアしました。");
+ releaseDownload();state.files.forEach(free);state.files=[];state.active=null;list();render();label("写真と編集内容をクリアしました。");
 });
 function loadImage(url){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("画像を読み込めません"));img.src=url})}
 async function runBusy(task){
@@ -209,13 +210,20 @@ async function makeBlob(f){
   return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob&&blob.type===type?resolve(blob):reject(Error("画像の出力に失敗しました。最大サイズを小さくしてください。")),type,.92));
  }finally{canvas.width=canvas.height=1}
 }
+function releaseDownload(){
+ if(state.lastDownload)URL.revokeObjectURL(state.lastDownload);
+ state.lastDownload=null;const a=$("download-link");a.hidden=true;a.removeAttribute("href");a.removeAttribute("download");
+}
 function download(blob,name){
- const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ releaseDownload();
+ const a=$("download-link");state.lastDownload=URL.createObjectURL(blob);a.href=state.lastDownload;a.download=name;a.hidden=false;
+ // Keep an explicit link for browsers which require a fresh user gesture after asynchronous encoding.
+ a.click();
 }
 function confirmReview(files){const n=files.filter(f=>!f.reviewed).length;return !n||window.confirm("未確認の写真が "+n+" 枚あります。切り抜き結果を確認して保存してください。保存を続けますか？")}
 $("download").addEventListener("click",()=>{
  const f=active();if(!f||state.busy||!confirmReview([f]))return;
- runBusy(async()=>{download(await makeBlob(f),C.uniqueName(f.name,f.crop.ratio,state.format,new Set()));label("保存処理を開始しました。端末のダウンロード先を確認してください。")});
+ runBusy(async()=>{download(await makeBlob(f),C.uniqueName(f.name,f.crop.ratio,state.format,new Set()));label("保存処理を開始しました。保存されない場合は「直前の出力をもう一度保存」を押してください。")});
 });
 $("zip").addEventListener("click",()=>{
  const targets=[...state.files];if(!targets.length||state.busy||!confirmReview(targets))return;
@@ -229,7 +237,7 @@ $("zip").addEventListener("click",()=>{
    zip.file(C.uniqueName(f.name,f.crop.ratio,state.format,used),blob);await new Promise(resolve=>setTimeout(resolve,0));
   }
   label("ZIPを作成しています…");const z=await zip.generateAsync({type:"blob",compression:"STORE"},m=>{$("progress").value=Math.round((targets.length+m.percent/100)/(targets.length+1)*100)});
-  download(z,"photo_crops.zip");label(targets.length+"枚のZIP保存処理を開始しました。端末のダウンロード先を確認してください。");
+  download(z,"photo_crops.zip");label(targets.length+"枚のZIP保存処理を開始しました。保存されない場合は「直前の出力をもう一度保存」を押してください。");
  });
 });
 if("ResizeObserver" in window)new ResizeObserver(()=>{if(active())render()}).observe(stage);
