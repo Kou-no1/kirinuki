@@ -24,6 +24,10 @@ jobs:
       - name: Install test-only browser
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.51.1
-          npx playwright install --with-deps chromium
+          if command -v google-chrome >/dev/null; then
+            echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Browser QA
         run: node tests/browser.test.cjs

@@ -16,7 +16,14 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"}).end(body);
  }catch{res.writeHead(404).end()}
 });
-const wait=(page,fn,arg)=>page.waitForFunction(fn,arg,{timeout:90000});
+async function wait(page,fn,arg){
+ const deadline=Date.now()+90000;
+ while(Date.now()<deadline){
+  if(await page.evaluate(fn,arg))return;
+  await new Promise(r=>setTimeout(r,100));
+ }
+ throw new Error("Timed out waiting for browser state: "+fn.toString());
+}
 const idle=page=>wait(page,()=>document.getElementById("workspace").getAttribute("aria-busy")==="false");
 const text=(page,id)=>page.locator("#"+id).textContent();
 const select=async(page,name,value)=>{
@@ -71,7 +78,7 @@ async function verify(ctx){
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  const origin="http://127.0.0.1:"+server.address().port;
- const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
  try{
   const ctx=await setup(browser,origin);
   const page=ctx.page;
